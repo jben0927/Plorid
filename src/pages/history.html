@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<title>Plorid 방문기록</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI","Malgun Gothic",-apple-system,sans-serif; color: #202124; }
+  header { display:flex; align-items:center; justify-content:space-between; padding: 20px 32px; border-bottom:1px solid #ebebeb; }
+  h1 { font-size: 20px; margin:0; }
+  button.clear { border:1px solid #dcdde0; background:#fff; border-radius:6px; padding:8px 14px; cursor:pointer; font-size:13px; color:#444; }
+  button.clear:hover { background:#f4f5f7; }
+  main { max-width: 700px; margin: 0 auto; padding: 16px 24px; }
+  .day { color:#70757a; font-size:13px; margin: 18px 0 8px; }
+  .item { padding: 10px 0; border-bottom: 1px solid #f2f2f2; cursor:pointer; }
+  .item:hover { background:#fafafa; }
+  .item .title { color:#1a0dab; font-size:15px; }
+  .item .url { color:#70757a; font-size:12px; margin-top:2px; }
+  .empty { text-align:center; color:#70757a; margin-top:60px; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>방문기록</h1>
+    <button class="clear" id="clear-btn">전체 삭제</button>
+  </header>
+  <main id="main"></main>
+
+  <script>
+    function escapeHtml(s) {
+      return (s || '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function dayLabel(ts) {
+      const d = new Date(ts);
+      return d.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
+    }
+
+    async function render() {
+      const entries = await window.plorid.getHistory();
+      const main = document.getElementById('main');
+      if (!entries.length) {
+        main.innerHTML = '<div class="empty">아직 방문기록이 없습니다.</div>';
+        return;
+      }
+      let lastDay = '';
+      let html = '';
+      for (const e of entries) {
+        const day = dayLabel(e.ts);
+        if (day !== lastDay) {
+          html += `<div class="day">${day}</div>`;
+          lastDay = day;
+        }
+        const time = new Date(e.ts).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+        html += `
+          <div class="item" data-url="${escapeHtml(e.url)}">
+            <div class="title">${escapeHtml(e.title || e.url)}</div>
+            <div class="url">${time} · ${escapeHtml(e.url)}</div>
+          </div>`;
+      }
+      main.innerHTML = html;
+      main.querySelectorAll('.item').forEach((el) => {
+        el.addEventListener('click', () => {
+          window.location.href = el.dataset.url;
+        });
+      });
+    }
+
+    document.getElementById('clear-btn').addEventListener('click', async () => {
+      await window.plorid.clearHistory();
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

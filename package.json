@@ -1,0 +1,41 @@
+{
+  "name": "plorid",
+  "version": "1.0.0",
+  "description": "Plorid - 데스크톱 검색엔진 & 브라우저",
+  "main": "src/main.js",
+  "author": "JDH",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win",
+    "build:dir": "electron-builder --win --dir"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "dependencies": {
+    "electron-store": "^8.2.0"
+  },
+  "build": {
+    "appId": "com.jdh.plorid",
+    "productName": "Plorid",
+    "files": [
+      "src/**/*"
+    ],
+    "extraResources": [],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Plorid"
+    }
+  }
+}
