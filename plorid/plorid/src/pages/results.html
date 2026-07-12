@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<title>Plorid 검색결과</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: "Segoe UI", "Malgun Gothic", -apple-system, sans-serif;
+    color: #202124;
+  }
+  header {
+    display: flex; align-items: center; gap: 24px;
+    padding: 16px 32px; border-bottom: 1px solid #ebebeb;
+  }
+  header svg { width: 90px; }
+  form { flex: 1; max-width: 600px; position: relative; }
+  input[type="text"] {
+    width: 100%; height: 42px; border-radius: 21px;
+    border: 1px solid #dcdde0; padding: 0 20px; font-size: 15px; outline: none;
+  }
+  input[type="text"]:focus { border-color: #34a06b; }
+
+  main { max-width: 640px; margin: 20px auto; padding: 0 24px; }
+  .meta { color: #70757a; font-size: 13px; margin-bottom: 16px; }
+  .result { margin-bottom: 24px; }
+  .result .url { color: #202124; font-size: 13px; opacity: 0.7; }
+  .result a.title {
+    color: #1a0dab; font-size: 19px; text-decoration: none; display: inline-block; margin: 2px 0 4px;
+  }
+  .result a.title:hover { text-decoration: underline; }
+  .result .snippet { color: #4d5156; font-size: 14px; line-height: 1.5; }
+
+  .pagination { display: flex; gap: 6px; justify-content: center; margin: 32px 0; flex-wrap: wrap; }
+  .pagination button {
+    width: 32px; height: 32px; border-radius: 50%; border: none; background: transparent;
+    cursor: pointer; font-size: 14px; color: #1a0dab;
+  }
+  .pagination button.active { background: #1a0dab; color: #fff; }
+  .pagination button:hover:not(.active) { background: #f0f0f0; }
+
+  .empty, .err { text-align: center; color: #70757a; margin-top: 60px; line-height: 1.7; }
+  .err code { background: #f4f5f7; padding: 2px 6px; border-radius: 4px; }
+</style>
+</head>
+<body>
+  <header>
+    <a href="plorid://home" style="line-height:0;">
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <g transform="translate(70,38)">
+          <g fill="#ffffff" stroke="#e3e5e8" stroke-width="1.5">
+            <ellipse cx="0" cy="-16" rx="7" ry="12"/>
+            <ellipse cx="11" cy="-11" rx="7" ry="12" transform="rotate(45 11 -11)"/>
+            <ellipse cx="16" cy="0" rx="7" ry="12" transform="rotate(90 16 0)"/>
+            <ellipse cx="11" cy="11" rx="7" ry="12" transform="rotate(135 11 11)"/>
+            <ellipse cx="0" cy="16" rx="7" ry="12" transform="rotate(180 0 16)"/>
+            <ellipse cx="-11" cy="11" rx="7" ry="12" transform="rotate(225 -11 11)"/>
+            <ellipse cx="-16" cy="0" rx="7" ry="12" transform="rotate(270 -16 0)"/>
+            <ellipse cx="-11" cy="-11" rx="7" ry="12" transform="rotate(315 -11 -11)"/>
+          </g>
+          <circle cx="0" cy="0" r="9" fill="#ffc428" stroke="#d2960a" stroke-width="1"/>
+        </g>
+        <path d="M60 60 L60 172 L84 172 L84 128 L108 128
+                 C132 128 148 112 148 90 C148 68 132 60 108 60 Z
+                 M84 82 L106 82 C118 82 124 85 124 94 C124 103 118 106 106 106 L84 106 Z"
+              fill="#1e885c"/>
+      </svg>
+    </a>
+    <form id="search-form">
+      <input id="q" type="text" autocomplete="off" />
+    </form>
+  </header>
+
+  <main id="main">
+    <div class="meta" id="meta"></div>
+    <div id="list"></div>
+    <div class="pagination" id="pagination"></div>
+  </main>
+
+  <script>
+    function qs(name) {
+      return new URL(window.location.href).searchParams.get(name);
+    }
+
+    const query = qs('q') || '';
+    const page = parseInt(qs('page') || '1', 10);
+    document.getElementById('q').value = query;
+
+    document.getElementById('search-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = document.getElementById('q').value.trim();
+      if (v) window.location.href = 'plorid://results?q=' + encodeURIComponent(v);
+    });
+
+    const listEl = document.getElementById('list');
+    const metaEl = document.getElementById('meta');
+    const pagEl = document.getElementById('pagination');
+
+    function escapeHtml(s) {
+      return (s || '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    async function run() {
+      if (!query) {
+        listEl.innerHTML = '<div class="empty">검색어를 입력해 주세요.</div>';
+        return;
+      }
+      listEl.innerHTML = '<div class="empty">검색 중...</div>';
+
+      const res = await window.plorid.search(query, page);
+
+      if (res.error) {
+        listEl.innerHTML = `<div class="err">검색 중 오류가 발생했습니다: ${escapeHtml(res.message)}<br/>잠시 후 다시 시도해 주세요.</div>`;
+        metaEl.textContent = '';
+        pagEl.innerHTML = '';
+        return;
+      }
+
+      window.plorid.addHistory({ type: 'search', query, url: window.location.href, title: `검색: ${query}` });
+
+      const items = res.items || [];
+      if (items.length === 0) {
+        listEl.innerHTML = '<div class="empty">검색 결과가 없습니다. 검색어를 바꿔서 다시 시도해 보세요.</div>';
+        metaEl.textContent = '';
+        pagEl.innerHTML = '';
+        return;
+      }
+
+      metaEl.textContent = `약 ${res.totalResults.toLocaleString()}개 결과`;
+
+      listEl.innerHTML = items.map((it) => `
+        <div class="result">
+          <div class="url">${escapeHtml(it.displayLink)}</div>
+          <a class="title" href="${escapeHtml(it.link)}" data-link="${escapeHtml(it.link)}" data-title="${escapeHtml(it.title)}">${escapeHtml(it.title)}</a>
+          <div class="snippet">${escapeHtml(it.snippet)}</div>
+        </div>
+      `).join('');
+
+      listEl.querySelectorAll('a.title').forEach((a) => {
+        a.addEventListener('click', (e) => {
+          e.preventDefault();
+          const link = a.dataset.link;
+          const title = a.dataset.title;
+          window.plorid.addHistory({ type: 'visit', url: link, title });
+          window.location.href = link;
+        });
+      });
+
+      // 페이지네이션 (구글 CSE는 최대 100건 = 10페이지까지 조회 가능)
+      const totalPages = Math.min(10, Math.max(1, Math.ceil(res.totalResults / 10)));
+      let pagHtml = '';
+      for (let p = 1; p <= totalPages; p++) {
+        pagHtml += `<button class="${p === page ? 'active' : ''}" data-page="${p}">${p}</button>`;
+      }
+      pagEl.innerHTML = pagHtml;
+      pagEl.querySelectorAll('button').forEach((b) => {
+        b.addEventListener('click', () => {
+          window.location.href = `plorid://results?q=${encodeURIComponent(query)}&page=${b.dataset.page}`;
+        });
+      });
+    }
+
+    run();
+  </script>
+</body>
+</html>

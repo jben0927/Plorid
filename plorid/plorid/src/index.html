@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<title>Plorid</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; width: 100%;
+    font-family: "Segoe UI", "Malgun Gothic", -apple-system, sans-serif;
+    overflow: hidden;
+    background: #fff;
+  }
+  #toolbar {
+    height: 52px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+    background: #f4f5f7;
+    border-bottom: 1px solid #e2e3e6;
+    -webkit-app-region: drag;
+  }
+  #toolbar button, #toolbar input {
+    -webkit-app-region: no-drag;
+  }
+  .nav-btn {
+    border: none;
+    background: transparent;
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    font-size: 16px;
+    cursor: pointer;
+    color: #444;
+  }
+  .nav-btn:hover { background: #e6e7ea; }
+  .nav-btn:disabled { color: #bbb; cursor: default; background: transparent; }
+
+  #address {
+    flex: 1;
+    height: 34px;
+    border-radius: 17px;
+    border: 1px solid #dcdde0;
+    background: #fff;
+    padding: 0 16px;
+    font-size: 14px;
+    outline: none;
+  }
+  #address:focus { border-color: #34a06b; }
+
+  #webview { width: 100%; height: calc(100% - 52px); border: none; }
+</style>
+</head>
+<body>
+  <div id="toolbar">
+    <button class="nav-btn" id="btn-back" title="뒤로">◀</button>
+    <button class="nav-btn" id="btn-fwd" title="앞으로">▶</button>
+    <button class="nav-btn" id="btn-reload" title="새로고침">⟳</button>
+    <button class="nav-btn" id="btn-home" title="홈">⌂</button>
+    <input id="address" type="text" placeholder="검색어 또는 주소를 입력하세요" />
+    <button class="nav-btn" id="btn-history" title="방문기록">🕘</button>
+  </div>
+  <webview id="webview" src="plorid://home" preload="webview-preload.js" partition="persist:plorid"></webview>
+
+  <script>
+    const webview = document.getElementById('webview');
+    const address = document.getElementById('address');
+    const btnBack = document.getElementById('btn-back');
+    const btnFwd = document.getElementById('btn-fwd');
+    const btnReload = document.getElementById('btn-reload');
+    const btnHome = document.getElementById('btn-home');
+    const btnHistory = document.getElementById('btn-history');
+
+    function looksLikeUrl(text) {
+      const t = text.trim();
+      if (/^https?:\/\//i.test(t)) return true;
+      if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?(\/.*)?$/i.test(t) && !t.includes(' ')) return true;
+      return false;
+    }
+
+    function normalizeUrl(text) {
+      const t = text.trim();
+      if (/^https?:\/\//i.test(t)) return t;
+      return 'https://' + t;
+    }
+
+    function goHome() {
+      webview.src = 'plorid://home';
+    }
+
+    function navigateFromAddressBar() {
+      const text = address.value;
+      if (!text.trim()) return;
+      if (looksLikeUrl(text)) {
+        webview.loadURL(normalizeUrl(text));
+      } else {
+        webview.loadURL('plorid://results?q=' + encodeURIComponent(text));
+      }
+    }
+
+    address.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') navigateFromAddressBar();
+    });
+
+    btnBack.addEventListener('click', () => webview.canGoBack() && webview.goBack());
+    btnFwd.addEventListener('click', () => webview.canGoForward() && webview.goForward());
+    btnReload.addEventListener('click', () => webview.reload());
+    btnHome.addEventListener('click', goHome);
+    btnHistory.addEventListener('click', () => { webview.src = 'plorid://history'; });
+
+    function syncToolbar() {
+      btnBack.disabled = !webview.canGoBack();
+      btnFwd.disabled = !webview.canGoForward();
+      const url = webview.getURL();
+      if (url.startsWith('plorid://home')) {
+        address.value = '';
+      } else if (url.startsWith('plorid://')) {
+        address.value = '';
+      } else {
+        address.value = url;
+      }
+    }
+
+    webview.addEventListener('did-navigate', syncToolbar);
+    webview.addEventListener('did-navigate-in-page', syncToolbar);
+    webview.addEventListener('dom-ready', syncToolbar);
+
+    // 검색어로 새 검색을 시작하면(홈 화면에서) 주소창도 채워준다
+    webview.addEventListener('page-title-updated', () => {
+      syncToolbar();
+    });
+  </script>
+</body>
+</html>

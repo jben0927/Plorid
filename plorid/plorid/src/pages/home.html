@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<title>Plorid</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%;
+    font-family: "Segoe UI", "Malgun Gothic", -apple-system, sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    background: #ffffff;
+  }
+  .wrap { text-align: center; width: 100%; max-width: 640px; padding: 0 24px; margin-top: -80px; }
+  .logo { display: flex; align-items: center; justify-content: center; gap: 4px; margin-bottom: 28px; }
+  .logo svg { width: 220px; height: auto; }
+  form { position: relative; }
+  input[type="text"] {
+    width: 100%;
+    height: 50px;
+    border-radius: 25px;
+    border: 1px solid #dcdde0;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.08);
+    padding: 0 24px;
+    font-size: 16px;
+    outline: none;
+  }
+  input[type="text"]:focus { box-shadow: 0 2px 10px rgba(52,160,107,0.25); border-color: #34a06b; }
+  input[type="text"]::placeholder { color: #9aa0a6; opacity: 0.7; }
+  .buttons { margin-top: 26px; }
+  button.search-btn {
+    background: #f4f5f7; border: 1px solid #f4f5f7; border-radius: 6px;
+    padding: 10px 18px; font-size: 14px; color: #3c4043; cursor: pointer;
+  }
+  button.search-btn:hover { border-color: #dcdde0; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="logo">
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <g>
+          <!-- 데이지 꽃 -->
+          <g transform="translate(70,38)">
+            <g fill="#ffffff" stroke="#e3e5e8" stroke-width="1.5">
+              <ellipse cx="0" cy="-16" rx="7" ry="12"/>
+              <ellipse cx="11" cy="-11" rx="7" ry="12" transform="rotate(45 11 -11)"/>
+              <ellipse cx="16" cy="0" rx="7" ry="12" transform="rotate(90 16 0)"/>
+              <ellipse cx="11" cy="11" rx="7" ry="12" transform="rotate(135 11 11)"/>
+              <ellipse cx="0" cy="16" rx="7" ry="12" transform="rotate(180 0 16)"/>
+              <ellipse cx="-11" cy="11" rx="7" ry="12" transform="rotate(225 -11 11)"/>
+              <ellipse cx="-16" cy="0" rx="7" ry="12" transform="rotate(270 -16 0)"/>
+              <ellipse cx="-11" cy="-11" rx="7" ry="12" transform="rotate(315 -11 -11)"/>
+            </g>
+            <circle cx="0" cy="0" r="9" fill="#ffc428" stroke="#d2960a" stroke-width="1"/>
+          </g>
+          <!-- 대문자 P -->
+          <path d="M60 60 L60 172 L84 172 L84 128 L108 128
+                   C132 128 148 112 148 90 C148 68 132 60 108 60 Z
+                   M84 82 L106 82 C118 82 124 85 124 94 C124 103 118 106 106 106 L84 106 Z"
+                fill="#1e885c"/>
+        </g>
+      </svg>
+    </div>
+    <form id="search-form">
+      <input id="q" type="text" autocomplete="off" placeholder="궁금한 내용을 검색하세요." autofocus />
+    </form>
+    <div class="buttons">
+      <button class="search-btn" id="go-search">Plorid 검색</button>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('search-form');
+    const input = document.getElementById('q');
+    const goBtn = document.getElementById('go-search');
+
+    function doSearch() {
+      const q = input.value.trim();
+      if (!q) return;
+      window.location.href = 'plorid://results?q=' + encodeURIComponent(q);
+    }
+
+    form.addEventListener('submit', (e) => { e.preventDefault(); doSearch(); });
+    goBtn.addEventListener('click', doSearch);
+  </script>
+</body>
+</html>
